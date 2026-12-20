@@ -1,0 +1,730 @@
+# ==================== Program 01: Caesar Cipher Program ====================
+
+def encrypt(text, key):
+    result = ""
+    for ch in text:
+        if ch.isalpha():
+            if ch.isupper():
+                result += chr((ord(ch) - 65 + key) % 26 + 65)
+            else:
+                result += chr((ord(ch) - 97 + key) % 26 + 97)
+        else:
+            result += ch
+    return result
+
+def decrypt(text, key):
+    return encrypt(text, -key)
+
+text = input("Enter text: ")
+key = int(input("Enter key: "))
+
+encrypted = encrypt(text, key)
+print("Encrypted:", encrypted)
+
+decrypted = decrypt(encrypted, key)
+print("Decrypted:", decrypted)
+
+# ---------- Input / Output ----------
+# Enter text: computer
+# Enter key: 2
+# Encrypted: eqorwvgt
+# Decrypted: computer
+
+
+# ==================== Program 02: Rail Fence Cipher Program ====================
+
+def encrypt(text, rails):
+    if rails == 1:
+        return text
+
+    pattern = []
+    row = 0
+    direction = 1
+
+    for ch in text:
+        pattern.append((row, ch))
+
+        if row == 0:
+            direction = 1
+        elif row == rails - 1:
+            direction = -1
+
+        row += direction
+
+    result = ""
+    for r in range(rails):
+        for row_no, ch in pattern:
+            if row_no == r:
+                result += ch
+
+    return result
+
+def decrypt(cipher, rails):
+    if rails == 1:
+        return cipher
+
+    pattern = []
+    row = 0
+    direction = 1
+
+    for i in range(len(cipher)):
+        pattern.append(row)
+
+        if row == 0:
+            direction = 1
+        elif row == rails - 1:
+            direction = -1
+
+        row += direction
+
+    counts = [0] * rails
+    for r in pattern:
+        counts[r] += 1
+
+    rail_text = []
+    start = 0
+    for count in counts:
+        rail_text.append(list(cipher[start:start + count]))
+        start += count
+
+    result = ""
+    positions = [0] * rails
+
+    for r in pattern:
+        result += rail_text[r][positions[r]]
+        positions[r] += 1
+
+    return result
+
+text = input("Enter text: ")
+rails = int(input("Enter number of rails: "))
+
+encrypted = encrypt(text, rails)
+print("Encrypted text:", encrypted)
+
+decrypted = decrypt(encrypted, rails)
+print("Decrypted text:", decrypted)
+
+# ---------- Input / Output ----------
+# Enter text: development
+# Enter number of rails: 3
+# Encrypted text: dleeeomnvpt
+# Decrypted text: development
+
+
+# ==================== Program 03: Columnar Transposition Cipher Program ====================
+
+def encrypt(text, key):
+    spaces = []
+    for i in range(len(text)):
+        if text[i] == " ":
+            spaces.append(i)
+
+    text = text.replace(" ", "")
+
+    while len(text) % len(key) != 0:
+        text = text + "*"
+
+    order = sorted(range(len(key)), key=lambda i: key[i])
+
+    result = ""
+    for col in order:
+        for i in range(col, len(text), len(key)):
+            result += text[i]
+        result += "_"
+
+    result = result[:-1]
+    return result, spaces
+
+def decrypt(cipher, key, spaces):
+    parts = cipher.split("_")
+    rows = len(parts[0])
+
+    order = sorted(range(len(key)), key=lambda i: key[i])
+
+    columns = [""] * len(key)
+    for i in range(len(order)):
+        columns[order[i]] = parts[i]
+
+    result = ""
+    for row in range(rows):
+        for col in range(len(key)):
+            result += columns[col][row]
+
+    result = result.rstrip("*")
+
+    for pos in spaces:
+        result = result[:pos] + " " + result[pos:]
+
+    return result
+
+text = input("Enter text: ")
+key = input("Enter key: ")
+
+encrypted, spaces = encrypt(text, key)
+print("Encrypted:", encrypted)
+
+decrypted = decrypt(encrypted, key, spaces)
+print("Decrypted:", decrypted)
+
+# ---------- Input / Output ----------
+# Enter text: Learning Encryption methods
+# Enter key: tomato
+# Encrypted: rnih*_aEtt*_egpe*_irnd*_Lnyms_ncoo*
+# Decrypted: Learning Encryption methods
+
+
+# ==================== Program 04: Finding First Address, Last Address, and Total Number of Addresses from Given IP Address Program ====================
+
+def binary_to_ip(binary):
+    ip = ""
+    for i in range(0, 32, 8):
+        part = binary[i:i+8]
+        ip = ip + str(int(part, 2)) + "."
+    return ip[:-1]
+
+cidr = input("Enter IP address with CIDR: ")
+ip, prefix = cidr.split("/")
+prefix = int(prefix)
+
+binary_ip = ""
+for part in ip.split("."):
+    binary_ip = binary_ip + format(int(part), "08b")
+
+binary_mask = "1" * prefix + "0" * (32 - prefix)
+
+network = ""
+for i in range(32):
+    network = network + str(int(binary_ip[i]) & int(binary_mask[i]))
+
+broadcast = ""
+
+for i in range(32):
+    if binary_mask[i] == "1":
+        broadcast = broadcast + network[i]
+    else:
+        broadcast = broadcast + "1"
+
+total = 2 ** (32 - prefix)
+
+print("First address :", binary_to_ip(network) + "/" + str(prefix))
+print("Last address  :", binary_to_ip(broadcast) + "/" + str(prefix))
+print("Total addresses:", total)
+
+# ---------- Input / Output ----------
+# Enter IP address with CIDR: 192.168.1.10/24
+# First address : 192.168.1.0/24
+# Last address  : 192.168.1.255/24
+# Total addresses: 256
+
+
+# ==================== Program 05: Two Processes Interacting with Each Other Program ====================
+
+# ---------- Server ----------
+import socket
+
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server.bind(("127.0.0.1", 8000))
+server.listen(1)
+
+print("Server started....")
+print("Waiting for connection....")
+
+connection, address = server.accept()
+print("Connected to:", address)
+
+while True:
+    message = connection.recv(1024).decode()
+
+    if message.lower() == "exit":
+        print("Client disconnected.")
+        break
+
+    print("Client:", message)
+
+    reply = input("Server: ")
+    connection.send(reply.encode())
+
+    if reply.lower() == "exit":
+        break
+
+connection.close()
+server.close()
+
+# ---------- Client ----------
+import socket
+
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect(("127.0.0.1", 8000))
+
+print("Connected to server.")
+print("Type 'exit' to stop.")
+
+while True:
+    message = input("You: ")
+    client.send(message.encode())
+
+    if message.lower() == "exit":
+        break
+
+    data = client.recv(1024).decode()
+    print("Server:", data)
+
+    if data.lower() == "exit":
+        break
+
+client.close()
+
+# ---------- Input / Output (Server) ----------
+# Server started....
+# Waiting for connection....
+# Connected to: ('127.0.0.1', 62392)
+# Client: hello
+# Server: hi
+# Client: how are you
+# Server: i am fine
+# Client disconnected.
+
+# ---------- Input / Output (Client) ----------
+# Connected to server.
+# Type 'exit' to stop.
+# You: hello
+# Server: hi
+# You: how are you
+# Server: i am fine
+# You: exit
+
+
+# ==================== Program 06: One Server Multiple Clients Program ====================
+
+# ---------- Server ----------
+import socket
+import threading
+
+clients = []
+
+def handle_client(conn, addr):
+    print("Connected:", addr)
+    clients.append(conn)
+
+    while True:
+        try:
+            msg = conn.recv(1024).decode()
+            if not msg or msg.lower() == "exit":
+                break
+
+            print(msg)
+
+            for c in clients:
+                if c != conn:
+                    c.send(msg.encode())
+        except:
+            break
+
+    clients.remove(conn)
+    conn.close()
+    print("Disconnected:", addr)
+
+def accept_clients():
+    while True:
+        conn, addr = server.accept()
+        threading.Thread(target=handle_client, args=(conn, addr), daemon=True).start()
+
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server.bind(("127.0.0.1", 8000))
+server.listen(5)
+
+print("Chat server started...")
+
+threading.Thread(target=accept_clients, daemon=True).start()
+
+while True:
+    text = input()
+    for c in clients:
+        c.send(("Server: " + text).encode())
+
+# ---------- Client ----------
+import socket
+import threading
+
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect(("127.0.0.1", 8000))
+
+name = input("Enter your name: ")
+
+def receive():
+    while True:
+        try:
+            msg = client.recv(1024).decode()
+            if not msg:
+                break
+            print("\n" + msg)
+        except:
+            break
+
+threading.Thread(target=receive, daemon=True).start()
+
+while True:
+    msg = input()
+    if msg.lower() == "exit":
+        break
+    client.send((name + ": " + msg).encode())
+
+client.close()
+
+# ---------- Input / Output (Server) ----------
+# Chat server started...
+# Connected: ('127.0.0.1', 58165)
+# Connected: ('127.0.0.1', 64127)
+# hello
+# abdull: hi from abdull
+# hope you are doing well
+# abdull: yes  doing well
+
+# ---------- Input / Output (Client 1) ----------
+# Enter your name: abdull
+#
+# Server: hello
+# hi from abdull
+#
+# Server: hope you are doing well
+# yes  doing well
+
+# ---------- Input / Output (Client 2) ----------
+# Enter your name: bob
+#
+# Server: hello
+#
+# abdull: hi from abdull
+#
+# Server: hope you are doing well
+#
+# abdull: yes  doing well
+
+
+# ==================== Program 07: One Client Interacts with Other Client Through the Server Program ====================
+
+# ---------- Server ----------
+import socket
+import threading
+
+clients = []
+name = input("Enter server name: ")
+
+def handle_client(conn, addr):
+    print("\nConnected:", addr)
+    clients.append(conn)
+
+    while True:
+        try:
+            msg = conn.recv(1024).decode()
+            if not msg or msg.lower() == "exit":
+                break
+
+            print("\n" + msg)
+
+            for c in clients[:]:
+                if c != conn:
+                    try:
+                        c.send(msg.encode())
+                    except:
+                        pass
+        except:
+            break
+
+    clients.remove(conn)
+    conn.close()
+    print("\nDisconnected:", addr)
+
+def accept_clients():
+    while True:
+        conn, addr = server.accept()
+        threading.Thread(target=handle_client, args=(conn, addr), daemon=True).start()
+
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server.bind(("127.0.0.1", 8000))
+server.listen(5)
+
+print("Chat server started...")
+
+threading.Thread(target=accept_clients, daemon=True).start()
+
+while True:
+    text = input(name + ": ")
+    for c in clients[:]:
+        try:
+            c.send((name + ": " + text).encode())
+        except:
+            pass
+
+# ---------- Client ----------
+import socket
+import threading
+
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect(("127.0.0.1", 8000))
+
+name = input("Enter your name: ")
+
+def receive():
+    while True:
+        try:
+            msg = client.recv(1024).decode()
+            if not msg:
+                break
+            print("\n" + msg)
+        except:
+            break
+
+threading.Thread(target=receive, daemon=True).start()
+
+while True:
+    msg = input(name + ": ")
+    if msg.lower() == "exit":
+        client.send(b"exit")
+        break
+    client.send((name + ": " + msg).encode())
+
+client.close()
+
+# ---------- Input / Output (Server) ----------
+# Enter server name: server
+# Chat server started...
+# server:
+# Connected: ('127.0.0.1', 60959)
+#
+# Connected: ('127.0.0.1', 60429)
+#
+# rahul: hello how are you
+#
+# harsh:
+#
+# harsh: I am fine
+#
+# rahul:
+#
+# rahul: tell anything new
+
+# ---------- Input / Output (Client 1) ----------
+# Enter your name: rahul
+# rahul: hello how are you
+# rahul:
+# harsh:
+#
+# harsh: I am fine
+#
+# rahul: tell anything new
+# rahul:
+
+# ---------- Input / Output (Client 2) ----------
+# Enter your name: harsh
+# harsh:
+# rahul: hello how are you
+#
+# harsh: I am fine
+# harsh:
+# rahul:
+#
+# rahul: tell anything new
+
+
+# ==================== Program 08: One Client Interacts with Other Client Through the Server by Using Encryption and Decryption ====================
+
+# ---------- Server ----------
+import socket
+import threading
+
+clients = {}
+lock = threading.Lock()
+
+def handle_client(conn, addr):
+    print("Connected:", addr)
+
+    key = conn.recv(2048)
+
+    with lock:
+        for c, k in clients.items():
+            c.send(key)
+            conn.send(k)
+        clients[conn] = key
+
+    while True:
+        try:
+            msg = conn.recv(1024)
+        except:
+            break
+
+        if msg == b"" or msg == b"exit":
+            break
+
+        print("Encrypted message:", msg)
+
+        with lock:
+            for c in clients:
+                if c != conn:
+                    c.send(msg)
+
+    with lock:
+        del clients[conn]
+
+    conn.close()
+    print("Disconnected:", addr)
+
+server = socket.socket()
+server.bind(("127.0.0.1", 8000))
+server.listen(5)
+
+print("Chat server started...")
+
+while True:
+    conn, addr = server.accept()
+    threading.Thread(target=handle_client, args=(conn, addr), daemon=True).start()
+
+# ---------- Client ----------
+import socket
+import threading
+import rsa
+
+public_key, private_key = rsa.newkeys(1024)
+
+client = socket.socket()
+client.connect(("127.0.0.1", 8000))
+
+client.send(public_key.save_pkcs1())
+
+print("Waiting for the other user...")
+other_key = rsa.PublicKey.load_pkcs1(client.recv(2048))
+print("Connected! Start chatting.")
+
+def receive():
+    while True:
+        data = client.recv(1024)
+        if data == b"":
+            break
+        print("Friend:", rsa.decrypt(data, private_key).decode())
+
+threading.Thread(target=receive, daemon=True).start()
+
+while True:
+    text = input()
+    if text.lower() == "exit":
+        client.send(b"exit")
+        break
+    client.send(rsa.encrypt(text.encode(), other_key))
+
+client.close()
+
+# ---------- Input / Output (Server) ----------
+# Chat server started...
+# Connected: ('127.0.0.1', 59045)
+# Connected: ('127.0.0.1', 59466)
+# Encrypted message: b"<encrypted bytes>"
+# Encrypted message: b"<encrypted bytes>"
+# Encrypted message: b"<encrypted bytes>"
+# Encrypted message: b"<encrypted bytes>"
+# Disconnected: ('127.0.0.1', 59466)
+
+# ---------- Input / Output (Client 1) ----------
+# Waiting for the other user...
+# Connected! Start chatting.
+# Friend: Hello
+# how are you
+# Friend: I am fine
+# what about you
+
+# ---------- Input / Output (Client 2) ----------
+# Waiting for the other user...
+# Connected! Start chatting.
+# Hello
+# Friend: how are you
+# I am fine
+# Friend: what about you
+# exit
+# Exception in thread Thread-1 (receive):
+
+
+# ==================== Program 09: Hill Cipher Program ====================
+
+# Hill cipher with user input (any key size, mod 26)
+from math import gcd
+
+
+def det(m):
+    """Determinant of a square matrix."""
+    if len(m) == 1:
+        return m[0][0]
+    if len(m) == 2:
+        return m[0][0] * m[1][1] - m[0][1] * m[1][0]
+    total = 0
+    for j in range(len(m)):
+        sub = [row[:j] + row[j + 1:] for row in m[1:]]
+        total += ((-1) ** j) * m[0][j] * det(sub)
+    return total
+
+
+def inverse_key(key):
+    """Inverse of the key matrix mod 26."""
+    n = len(key)
+    d = det(key) % 26
+    if gcd(d, 26) != 1:
+        return None                      # key cannot be used
+    d_inv = pow(d, -1, 26)
+    if n == 1:
+        return [[d_inv]]
+    inv = [[0] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(n):
+            sub = [r[:j] + r[j + 1:] for k, r in enumerate(key) if k != i]
+            cofactor = ((-1) ** (i + j)) * det(sub)
+            inv[j][i] = (d_inv * cofactor) % 26
+    return inv
+
+
+def hill(text, key):
+    n = len(key)
+    nums = [ord(c) - 65 for c in text.upper() if c.isalpha()]
+    while len(nums) % n:
+        nums.append(ord("X") - 65)       # pad with X
+    out = ""
+    for i in range(0, len(nums), n):
+        block = nums[i:i + n]
+        for row in key:
+            out += chr(sum(r * b for r, b in zip(row, block)) % 26 + 65)
+    return out
+
+
+# ---------- user input ----------
+choice = input("Encrypt or Decrypt? (e/d): ").strip().lower()
+n = int(input("Key size n (for an n x n matrix): "))
+
+print(f"Enter the key row by row ({n} numbers per row, separated by spaces):")
+key = []
+for i in range(n):
+    key.append([int(x) for x in input(f"Row {i + 1}: ").split()])
+
+if inverse_key(key) is None:
+    print("This key is not valid (determinant must not share a factor with 26). Try another key.")
+else:
+    message = input("Enter the message: ")
+    if choice == "e":
+        print("Encrypted:", hill(message, key))
+    else:
+        print("Decrypted:", hill(message, inverse_key(key)))
+
+# ---------- Input / Output (Encrypt) ----------
+# Encrypt or Decrypt? (e/d): e
+# Key size n (for an n x n matrix): 2
+# Enter the key row by row (2 numbers per row, separated by spaces):
+# Row 1: 3 3
+# Row 2: 2 5
+# Enter the message: HELP
+# Encrypted: HIAT
+
+# ---------- Input / Output (Decrypt) ----------
+# Encrypt or Decrypt? (e/d): d
+# Key size n (for an n x n matrix): 2
+# Enter the key row by row (2 numbers per row, separated by spaces):
+# Row 1: 3 3
+# Row 2: 2 5
+# Enter the message: HIAT
+# Decrypted: HELP
